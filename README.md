@@ -9,6 +9,7 @@ Agents keep long logs, diffs and stack traces out of the way: the chat shows a o
 ## Requirements
 
 - Paseo 0.23.0 or later on both the daemon and the app.
+- Tested on the macOS desktop app and on Android.
 
 ## Install
 
