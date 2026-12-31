@@ -26,6 +26,7 @@
     "client/",
     "server/",
     "shared/",
+    "assets/",
     "!**/*.test.ts"
   ],
   "scripts": {

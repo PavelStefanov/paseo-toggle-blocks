@@ -2,7 +2,9 @@
   "id": "toggle-blocks",
   "name": "Toggle blocks",
   "description": "Collapsible toggle blocks in agent chats",
-  "media": [],
+  "media": [
+    "assets/toggle.png"
+  ],
   "requirements": {
     "paseo": ">=0.23.0"
   }
