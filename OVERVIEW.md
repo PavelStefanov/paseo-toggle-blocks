@@ -14,6 +14,6 @@ Requires Paseo 0.23.0 or later on both the daemon and the app. There are no sett
 
 ## Data and limits
 
-The plugin reads only the text of toggle blocks on screen and sends nothing over the network. Without the plugin, or in an older app, a toggle block shows as an ordinary code block.
+The plugin reads only the text of toggle blocks on screen and makes no network requests of its own. The fixed instruction it appends to each agent's system prompt is sent to that agent's provider along with the rest of the prompt. It contains no user data. Without the plugin, or in an older app, a toggle block shows as an ordinary code block.
 
 The expanded or collapsed state is kept while the app is open and resets after the app restarts. On iOS and Android, text selection stops at the block.
