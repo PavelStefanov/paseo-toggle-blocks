@@ -1,29 +1,19 @@
-<!--
-OVERVIEW.md is required to list your plugin in the registry. Keep it beside
-paseo-plugin.json in your repository at the pinned commit and in your npm package.
-Replace this comment with useful facts before publishing.
+Toggle blocks adds collapsible sections to agent chats. Long material such as full logs, diffs, stack traces and raw command output appears as a one-line title that you press to expand.
 
-This overview is for people choosing a plugin in Paseo, on the plugin page under
-its install command. README assumes a GitHub audience and includes technical
-details, installation instructions, and badges. Long, AI-generated READMEs leave
-people reading past that material to understand what the plugin does.
+## How it works
 
-Write these parts in order, including only what helps someone decide to install:
+An agent writes a fenced code block with the language `toggle`. The first line becomes the title, and the rest is the body, rendered as normal Markdown with tables, code and file links. A `toggle-open` block starts expanded. To put code inside a toggle, the outer fence uses more backticks than the inner one.
 
-1. Describe what your plugin is and does in plain terms first.
-2. Explain how it works only when it is not obvious.
-3. Explain setup when needed: settings, accounts, tokens, providers, tools, or
-   other plugins. Include applicable daemon version and operating system
-   requirements. Setup guidance is allowed; installation instructions are not.
-4. Explain capabilities and settings worth understanding, what each option does,
-   what the plugin reads or sends and where, permissions, and known limits.
+The plugin adds a short instruction to each agent's system prompt so agents know when to use toggle blocks and how to write them. Agents that are already open receive it before their next prompt. Providers that do not accept appended instructions do not learn the syntax, but toggle blocks still render in their chats.
 
-Length follows complexity; a theme needs one paragraph. Choose headings only
-when they help. Use sentence case and plain factual language, with no em dashes.
-Omit installation commands, badges, changelog, contributing or license sections,
-marketing, and unsupported claims. Avoid implementation filler such as empty
-cleanup functions, theme-token field lists, or lists of absent features.
+Toggle blocks also render in other Markdown that Paseo shows, such as Markdown file previews, plans and pull request comments.
 
-To translate the overview, add a whole copy beside this file named for the
-language, such as OVERVIEW.zh-CN.md. Readers in that language see it instead.
--->
+## Setup
+
+Requires Paseo 0.23.0 or later on both the daemon and the app. There are no settings, accounts or tokens.
+
+## Data and limits
+
+The plugin reads only the text of toggle blocks on screen and sends nothing over the network. Without the plugin, or in an older app, a toggle block shows as an ordinary code block.
+
+The expanded or collapsed state resets when Paseo redraws the block, for example while a reply is still streaming. On iOS and Android, text selection stops at the block.
