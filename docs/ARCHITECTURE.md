@@ -1,15 +1,15 @@
-# toggle-blocks — архитектура MVP
+# toggle-blocks architecture
 
-Плагин Paseo, который рисует в чате агента сворачиваемые блоки («toggle»).
+A Paseo plugin that renders collapsible toggle blocks in agent chats.
 
-## Синтаксис
+## Syntax
 
-Агент пишет обычный fenced-блок с языком `toggle`. Первая строка — заголовок, остальное — тело в Markdown:
+An agent writes a fenced code block with the `toggle` language. The first line is the title, and the rest is the body in Markdown:
 
 `````markdown
 ````toggle
-Подробный лог сборки
-Тело — **любой markdown**: списки, таблицы, ссылки на файлы.
+Full build log
+The body supports **any Markdown**: lists, tables, file links.
 
 ```bash
 npm run build
@@ -17,43 +17,46 @@ npm run build
 ````
 `````
 
-| Язык блока    | Начальное состояние |
-| ------------- | ------------------- |
-| `toggle`      | свёрнут             |
-| `toggle-open` | развёрнут           |
+| Fence language | Initial state |
+| -------------- | ------------- |
+| `toggle`       | collapsed     |
+| `toggle-open`  | expanded      |
 
-Правила:
+Rules:
 
-- Заголовок — первая непустая строка; ведущие `#` и пробелы срезаются. Пустой заголовок → «Details».
-- **Вложенные блоки кода**: внешний fence длиннее внутреннего (` ```` ` снаружи, ` ``` ` внутри) или `~~~toggle`.
-- **Вложенные toggle** работают сами: тело рендерится хостовым `<Markdown>`, к нему применяются те же renderer'ы. Каждый уровень вложенности — на один бэктик длиннее.
-- Почему заголовок в теле, а не в info string (` ```toggle Заголовок `): API отдаёт renderer'у только первое слово info string (`language`), остальное недоступно.
+- The title is the first non-empty line, with leading `#` marks and spaces removed. An empty title becomes "Details".
+- **Code inside a toggle:** the outer fence is longer than the inner one (four backticks outside, three inside), or the toggle uses `~~~toggle`.
+- **Body:** text, code, or both. Toggles inside toggles are out of scope.
+- **Why the title is in the body** and not in the info string (` ```toggle Title `): the API passes the renderer only the first word of the info string (`language`).
 
-## Совместимость
+## Compatibility
 
-- `client.addCodeBlockRenderer` появился в **Paseo 0.23.0** (в SDK 0.22.4 его нет — проверено по npm-пакету `@getpaseo/plugin`).
-- Проп `workspace` у `<Markdown>` (ссылки на файлы в теле) требует приложение новее 0.22.4.
-- Манифест: `"requirements": { "paseo": ">=0.23.0" }`.
-- Без плагина или на старом приложении блок показывается обычным кодом — ничего не ломается.
+- `client.addCodeBlockRenderer` first shipped in **Paseo 0.23.0**. SDK 0.22.4 does not have it, as checked in the `@getpaseo/plugin` npm package.
+- The `workspace` prop of `<Markdown>`, which resolves file links in the body, needs an app newer than 0.22.4.
+- Manifest: `"requirements": { "paseo": ">=0.23.0" }`.
+- Without the plugin, or in an older app, a toggle block shows as an ordinary code block.
 
-## Структура репозитория
+## Repository layout
 
 ```text
 paseo-toggle-blocks/
-  paseo-plugin.json        # id: toggle-blocks, requirements.paseo >=0.23.0
-  OVERVIEW.md              # страница в реестре (позже)
+  paseo-plugin.json            # id: toggle-blocks, requirements.paseo >=0.23.0
+  OVERVIEW.md                  # registry listing page
   README.md
   package.json / tsconfig.json
-  index.client.tsx         # регистрирует code block renderer
-  index.server.ts          # регистрирует хук agent.open.before
-  client/toggle-block.tsx  # компонент ToggleBlock (React Native)
-  shared/parse.ts          # parseToggle(code) → { title, body } — чистая функция
-  shared/parse.test.ts     # юнит-тесты парсера
-  server/instructions.ts   # текст инструкции для агента
-  examples/toggle-demo.md  # фикстура для ручного теста через превью файла
+  index.client.tsx             # registers the code block renderer
+  index.server.ts              # registers the agent.open.before hook
+  client/toggle-block.tsx      # the ToggleBlockView component (React Native)
+  client/open-state.ts         # open/closed state that survives remounts
+  shared/parse.ts              # parseToggle(code, language) → { title, body, defaultOpen }
+  shared/parse.test.ts         # parser unit tests
+  server/instructions.ts       # the instruction text for agents
+  server/instructions.test.ts  # keeps docs/agent-instructions.md in sync
+  docs/                        # setup guide, agent instructions, this file
+  examples/toggle-demo.md      # every case, for a manual check in the file preview
 ```
 
-## Клиент
+## Client
 
 `index.client.tsx`:
 
@@ -61,50 +64,49 @@ paseo-toggle-blocks/
 client.addCodeBlockRenderer({
   id: "toggle",
   languages: ["toggle", "toggle-open"],
-  render: (input) => <ToggleBlock {...} />,   // без хуков внутри render
+  render: (input) => <ToggleBlockView {...} />,   // no hooks inside render
 });
 ```
 
-`ToggleBlock`:
+`ToggleBlockView`:
 
-- Шапка: `Pressable` (`accessibilityRole="button"`, `accessibilityState={{ expanded }}`) с шевроном `▸/▾` и заголовком.
-- Тело: `<Markdown workspace={workspaceId}>{body}</Markdown>`, видно только при `expanded`.
-- Начальное состояние берётся из `language`; дальше — `useState`.
-- Стили: цвета из `theme.colors` (`surface1` фон, `border`, `foreground`, `foregroundMuted`), шрифты из `theme.fontSize` с фолбэками, отступы от `layout.compact`.
-- Стриминг (`phase === "streaming"`): блок рисуется сразу, рядом с заголовком пометка «writing…». Тело обновляется по мере поступления текста.
-- `context` берём для `workspaceId` (`"agent"` / `"workspace"`), в `"global"` — без `workspace`.
+- **Header:** a `Pressable` (`accessibilityRole="button"`, `accessibilityState={{ expanded }}`) with a `▸`/`▾` chevron and the title.
+- **Body:** `<Markdown workspace={workspaceId}>{body}</Markdown>`, shown only while expanded.
+- **State:** the initial state comes from `language`. After that it lives in `client/open-state.ts`, keyed by the agent or workspace, the language and a hash of the title and body, so it survives Paseo remounting the block.
+- **Selection:** the header opts out of text selection (`userSelect: "none"`). The chat makes assistant text selectable, and on web a press that starts a text selection is cancelled.
+- **Styles:** colors from `theme.colors` (`surface1` background, `border`, `foreground`, `foregroundMuted`), font sizes from `theme.fontSize` with fallbacks, and padding from `layout.compact`.
+- **Streaming** (`phase === "streaming"`): the block renders right away with a `writing…` label next to the title, and the body updates as text arrives.
+- **Context:** `workspaceId` comes from the `"agent"` and `"workspace"` contexts; `"global"` renders without `workspace`.
 
-## Сервер
+## Server
 
-`index.server.ts` — хук `agent.open.before`:
+`index.server.ts` registers an `agent.open.before` hook:
 
-- Если `request.capabilities.appendSystemPrompt === true`, добавляет инструкцию из `server/instructions.ts`: когда использовать toggle (длинные логи, диффы, детали, которые не нужны при первом чтении), синтаксис, правило длины fence для вложенности.
-- Иначе возвращает `undefined` (запрос без изменений).
-- Инструкция короткая (~10 строк), чтобы не раздувать контекст.
+- If `request.capabilities.appendSystemPrompt` is `true`, it appends the instruction from `server/instructions.ts`: when to use a toggle (long logs, diffs and details not needed on first read), the syntax, and how to put a code block inside.
+- Otherwise it returns `undefined`, which keeps the request unchanged.
+- It logs one line per interactive session open, so `paseo plugin logs toggle-blocks` shows which providers received the instruction.
+- The instruction stays short (about ten lines) to keep the context small.
 
-Побочный эффект: при install/reload плагина открытые агенты переоткроются перед следующим промптом (так работает любой `agent.open.before`).
+Side effect: installing or reloading the plugin reopens open agents before their next prompt, as with any `agent.open.before` hook.
 
-## Известные ограничения MVP
+## Known limitations
 
-- Состояние «открыт/закрыт» сбрасывается, когда Paseo перемонтирует блок (во время стриминга и в момент завершения ответа). В MVP не храним.
-- На iOS/Android выделение текста останавливается на блоке; на десктопе/вебе копируется исходный markdown.
-- Агент может не воспользоваться синтаксисом — это качество инструкции, итерируем по результатам.
+- The open/closed state lives in the app's memory and resets after the app restarts.
+- On iOS and Android, text selection stops at the block. On desktop and web, copying across it copies the original Markdown.
+- An agent may still skip the syntax; the instruction text is the lever.
 
-## Локальный тест
+## Development loop
 
-1. Обновить Paseo (приложение + демон) до ≥ 0.23.0.
-2. Включить плагины на демоне (`pluginsEnabled: true` в `~/.paseo/config.json` → `paseo reload --json`).
-3. `npm install && npm run typecheck`
-4. `paseo plugin install /Users/droppi/Projects/Paseo/paseo-toggle-blocks` → `paseo plugin ls` = `running`.
-5. Проверки:
-   - открыть `examples/toggle-demo.md` в превью файла — все случаи без участия агента: свёрнут/развёрнут, вложенный код, вложенный toggle, пустой заголовок, незакрытый блок;
-   - попросить агента «покажи лог в toggle» — стриминг и инструкция из хука;
-   - тёмная тема, узкое окно, мобильный клиент.
-6. Правка → `npm run typecheck` → `paseo plugin reload toggle-blocks`.
+1. `npm install && npm run typecheck && npm test`
+2. `paseo plugin install /absolute/path/to/paseo-toggle-blocks`, then check that `paseo plugin ls` shows `running`.
+3. Check:
+   - every case in `examples/toggle-demo.md` in the file preview;
+   - the prompt from [SETUP.md](SETUP.md) in a new agent, including streaming;
+   - dark theme, a narrow window, a mobile client.
+4. After each change: `npm run typecheck && npm test`, then `paseo plugin reload toggle-blocks`.
 
-## После MVP
+## Ideas
 
-- Сохранять состояние блока (ключ — хэш заголовка+тела в `useTabState`/локальном сторе).
-- Настройка вкл/выкл инструкции для агента (`addSettingsScreen` + `registerSettings`).
-- Кнопки «Развернуть/свернуть все».
-- `OVERVIEW.md`, скриншоты, публикация (GitHub → реестр).
+- A setting to turn the agent instruction on or off (`addSettingsScreen` and `registerSettings`).
+- Expand all and collapse all buttons.
+- Screenshots and a registry submission.

@@ -2,90 +2,63 @@
 
 Open this file in Paseo's file preview with the toggle-blocks plugin running.
 
-## 1. Collapsed by default
+## Text inside a toggle
 
 ```toggle
-Collapsed toggle
-This body is hidden until you press the title.
+Why the build failed
+The `vitest` binary was missing because dependencies were not installed in the worktree.
+
+Running `npm ci` restored them from `package-lock.json`, and the second run passed.
 ```
 
-## 2. Expanded by default
+## Code inside a toggle
+
+````toggle
+Full npm test log
+```text
+> paseo-toggle-blocks@0.1.0 test
+> vitest run
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+```
+````
+
+## Text and code together
+
+````toggle
+Fix and the command to verify it
+Lowered `requirements.paseo` to `>=0.23.0`, the first release with `addCodeBlockRenderer`.
+
+```bash
+npm run typecheck && npm test
+```
+````
+
+## Expanded by default
 
 ```toggle-open
-Expanded toggle
-This body is visible right away.
+Summary that starts open
+Use `toggle-open` when the section should be visible right away.
 ```
 
-## 3. Markdown body
-
-```toggle
-Table, list and file link
-| Step | Result |
-| ---- | ------ |
-| Build | passed |
-| Test | passed |
-
-- first item
-- second item with **bold** and `inline code`
-
-See [the parser](../shared/parse.ts).
-```
-
-## 4. Nested code block (four-backtick outer fence)
-
-````toggle
-Build log
-Command:
-
-```bash
-npm run build
-```
-
-Output:
-
-```text
-> tsc --noEmit
-done in 1.2s
-```
-````
-
-## 5. Tilde fence
-
-~~~toggle
-Tilde fence with nested code
-```ts
-export const answer = 42;
-```
-~~~
-
-## 6. Toggle inside a toggle
-
-`````toggle
-Outer toggle
-Some text before the inner toggle.
-
-````toggle
-Inner toggle
-```bash
-echo nested
-```
-````
-`````
-
-## 7. Title only
+## Edge cases
 
 ```toggle
 A title with no body
 ```
 
-## 8. Empty block
-
 ```toggle
 ```
-
-## 9. Heading marks in the title
 
 ```toggle
 ## Heading-style title
-The `##` is stripped from the title.
+The `##` is removed from the title.
 ```
+
+~~~toggle
+Tilde fence with code inside
+```ts
+export const answer = 42;
+```
+~~~

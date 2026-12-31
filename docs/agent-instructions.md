@@ -4,7 +4,7 @@ This chat renders a fenced code block with the language `toggle` as a collapsibl
 
 Use a toggle for long material the user does not need on first read: full logs, long diffs, stack traces, raw command output, and supporting detail. Do not hide the main answer, short code, or anything the user must see right away. Use `toggle-open` instead of `toggle` when the section should start expanded.
 
-The body can contain code blocks. Make the outer fence longer than any fence inside it, adding one backtick per nesting level:
+The body can be text, code, or both. To put a code block inside, open and close the toggle with four backticks:
 
 ````toggle
 Full build log

@@ -16,4 +16,4 @@ Requires Paseo 0.23.0 or later on both the daemon and the app. There are no sett
 
 The plugin reads only the text of toggle blocks on screen and sends nothing over the network. Without the plugin, or in an older app, a toggle block shows as an ordinary code block.
 
-The expanded or collapsed state resets when Paseo redraws the block, for example while a reply is still streaming. On iOS and Android, text selection stops at the block.
+The expanded or collapsed state is kept while the app is open and resets after the app restarts. On iOS and Android, text selection stops at the block.
